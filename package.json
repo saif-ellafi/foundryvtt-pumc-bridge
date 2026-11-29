@@ -1,6 +1,6 @@
 {
   "name": "foundryvtt-pumc-bridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sends Foundry VTT chat cards to the PUM Companion app",
   "main": "pum-companion-bridge.js",
   "scripts": {

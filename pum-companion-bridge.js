@@ -104,19 +104,33 @@ function loadCapture() {
   return capture;
 }
 
+const pause = time => new Promise(resolve => setTimeout(resolve, time));
+
+/** Dice So Nice hides a card, or the rolls an edit adds to it, until its dice land. */
+const isHeld = copy => copy.closest(".dsn-hide") || copy.querySelector(".dsn-hide");
+
 /** A copy of the card someone can see: the chat log's, or the floating one. */
 async function findDrawnCard(id) {
+  const drawn = () => Array.from(document.querySelectorAll(`[data-message-id="${id}"]`))
+    .find(copy => copy.checkVisibility?.() && copy.offsetHeight > 20 && !isHeld(copy));
   for (let attempt = 0; attempt < 30; attempt++) {
-    const copies = Array.from(document.querySelectorAll(`[data-message-id="${id}"]`));
-    const card = copies.find(copy => copy.checkVisibility?.() && copy.offsetHeight > 20);
-    if (card) {
+    if (drawn()) {
       // Let its entrance animation settle before the picture.
-      await new Promise(resolve => setTimeout(resolve, 400));
-      return card;
+      await pause(400);
+      // Foundry may have drawn the card anew, or hidden it again, meanwhile.
+      const card = drawn();
+      if (card) return card;
     }
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await pause(100);
   }
   return null;
+}
+
+/** Waits for Dice So Nice's dice to land, as it marks the roll in its own hook. */
+async function diceLanded(id) {
+  await pause(0);
+  const wait = game.dice3d?.waitFor3DAnimationByMessageID?.(id);
+  if (wait) await Promise.race([wait, pause(30000)]);
 }
 
 const fontFiles = new Map();
@@ -198,20 +212,32 @@ async function pictureOf(card) {
     filter: node => !node.matches?.(".message-metadata, .message-sender, button"),
     style: { height: "auto", margin: "0" }
   });
+  // A card hidden mid-capture draws nothing, and an empty canvas gives "data:,".
+  if (!canvas.width || !canvas.height) return null;
   // WebP keeps the rounded corners, far smaller than a PNG. Below this, small text blurs.
-  return canvas.toDataURL("image/webp", 0.9);
+  const picture = canvas.toDataURL("image/webp", 0.9);
+  return picture.startsWith("data:image/") ? picture : null;
 }
+
+/** The newest picture asked for each card: an edit's picture outdates the one before. */
+const pictureTurns = new Map();
 
 /** Sends a picture of the card as drawn: the only generic way to keep its look. */
 async function sendPicture(message) {
   if (!picturesWanted || !message.isAuthor || message.whisper.length || message.blind) return;
+  const id = message.id;
+  const turn = (pictureTurns.get(id) ?? 0) + 1;
+  pictureTurns.set(id, turn);
+  const current = () => pictureTurns.get(id) === turn;
   try {
-    const card = await findDrawnCard(message.id);
-    if (!card) return;
-    const picture = await pictureOf(card);
-    game.socket.emit(CHANNEL, { version: 1, event: "picture", id: message.id, picture });
+    await diceLanded(id);
+    const card = current() ? await findDrawnCard(id) : null;
+    const picture = card && current() ? await pictureOf(card) : null;
+    if (picture && current()) game.socket.emit(CHANNEL, { version: 1, event: "picture", id, picture });
   } catch (error) {
     console.warn("PUM Companion Bridge | card picture failed", error);
+  } finally {
+    if (current()) pictureTurns.delete(id);
   }
 }
 

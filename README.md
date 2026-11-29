@@ -11,7 +11,7 @@ Requires the **PUM Companion** desktop app (Windows, macOS or Linux), a one-off 
 
 ## What it does
 
-PUM Companion connects to your Foundry world on its own and already picks up plain chat and basic rolls. Most game systems, though, put their results in their own chat cards, and those only exist once Foundry draws them in a browser. This module is what reads them.
+PUM Companion connects to your Foundry world on its own and already picks up plain chat and basic rolls. Most game systems, though, put their results in their own chat cards, and those only exist once Foundry draws them on screen. This module is what reads them.
 
 With the module on, each public chat card reaches the PUM Companion journal with:
 
@@ -31,7 +31,7 @@ Edits in Foundry follow along. A re-rolled or pushed card updates its journal en
 3. In your world, create a user for PUM Companion, with a password
 4. In PUM Companion, open **Settings → Integrations**, turn on **Connect to Foundry VTT**, and enter the server address, that user and its password
 
-The module does its work in the browser of whoever posts a card, so keep Foundry open in a browser while you play. If you play alone, that's you.
+The module works while you play in Foundry as usual, in the Foundry app or a browser.
 
 ## Privacy
 
